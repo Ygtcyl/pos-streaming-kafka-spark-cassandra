@@ -1,0 +1,83 @@
+plugins {
+    id 'java'
+    id 'org.springframework.boot' version '4.1.1'
+    id 'io.spring.dependency-management' version '1.1.7'
+}
+
+group = 'com.sau'
+version = '0.0.1-SNAPSHOT'
+description = 'BIG_DATA_P3'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    // JPA yerine düz JDBC: Hibernate/Spring Data JPA ANTLR 4.13 getiriyor, Spark 3.5 ise ANTLR 4.9 ile derlenmiş
+    implementation 'org.springframework.boot:spring-boot-starter-jdbc'
+    implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'
+    implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+
+    // HDFS client
+    implementation 'org.apache.hadoop:hadoop-client:3.4.1'
+    implementation 'org.apache.hadoop:hadoop-common:3.4.1'
+
+    // Spark 3.5.3 (Scala 2.12) + Cassandra bağlayıcısı — Spark–Cassandra connector 3.5.1 yalnız Spark 3.5'i destekliyor
+    implementation 'org.apache.spark:spark-core_2.12:3.5.3'
+    implementation 'org.apache.spark:spark-sql_2.12:3.5.3'
+    implementation 'com.datastax.spark:spark-cassandra-connector_2.12:3.5.1'
+
+    compileOnly 'org.projectlombok:lombok'
+    annotationProcessor 'org.projectlombok:lombok'
+    runtimeOnly 'org.postgresql:postgresql'
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-thymeleaf-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+configurations.configureEach {
+    // Hadoop'un logging kütüphanesi Spring Boot'un Logback'iyle çakışıyor
+    exclude group: 'org.slf4j', module: 'slf4j-reload4j'
+    exclude group: 'ch.qos.reload4j', module: 'reload4j'
+    // Spark'ın log4j->slf4j köprüsü, Spring Boot'un slf4j->log4j köprüsüyle döngü kuruyor
+    exclude group: 'org.apache.logging.log4j', module: 'log4j-slf4j2-impl'
+
+    // Spark 3.5'in jackson-module-scala'sı Jackson 2.15.x istiyor.
+    // jackson-annotations'a dokunulmuyor: Spring Boot 4'ün Jackson 3'ü de onu kullanıyor.
+    resolutionStrategy.eachDependency { details ->
+        def g = details.requested.group
+        def n = details.requested.name
+        // Spark 3.5'in SQL ayrıştırıcısı antlr4-runtime 4.9.3 ile üretilmiş (4.13 ile "ATN version 3" hatası verir)
+        if (g == 'org.antlr' && n == 'antlr4-runtime') {
+            details.useVersion '4.9.3'
+        }
+        if ((g == 'com.fasterxml.jackson.core' && n != 'jackson-annotations')
+                || g == 'com.fasterxml.jackson.module'
+                || g == 'com.fasterxml.jackson.datatype') {
+            details.useVersion '2.15.2'
+        }
+    }
+}
+
+// Spark'ın Java 17'de istediği modül açılımları
+def sparkJvmArgs = ['-Xmx1g'] + [
+        'java.lang', 'java.lang.invoke', 'java.lang.reflect', 'java.io', 'java.net', 'java.nio',
+        'java.util', 'java.util.concurrent', 'java.util.concurrent.atomic',
+        'sun.nio.ch', 'sun.nio.cs', 'sun.security.action', 'sun.util.calendar'
+].collect { "--add-opens=java.base/${it}=ALL-UNNAMED".toString() }
+
+tasks.named('bootRun') {
+    jvmArgs = sparkJvmArgs
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+    jvmArgs sparkJvmArgs
+}

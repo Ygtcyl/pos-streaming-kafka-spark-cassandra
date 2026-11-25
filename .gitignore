@@ -1,0 +1,25 @@
+# Derleme çıktıları
+build/
+.gradle/
+target/
+*.class
+*.log
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Proje 2'nin kendi git deposu var
+BIG_DATA_P2/
+
+# Geçici / ara dosyalar
+review/
+.superpowers/
+setup/*-red/
+setup/*-green/
+setup/*-impl/
+setup/02-pos-impl/
+setup/*-apply.sh
+setup/*-red.sh
+setup/step.sh

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="${emp.ename} + ' — Proje 3'">SCOTT — Proje 3</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <style>
+        body { font-family: system-ui, sans-serif; max-width: 760px; margin: 2rem auto; padding: 0 1rem; }
+        .card { display: flex; gap: 1.5rem; align-items: flex-start; }
+        .card img { width: 160px; height: 160px; object-fit: cover; border-radius: 8px; background: #eee; }
+        table { border-collapse: collapse; }
+        th, td { text-align: left; padding: .3rem .8rem .3rem 0; }
+        .total { font-size: 1.4em; font-weight: 600; }
+        table.recent { width: 100%; margin-top: .5rem; }
+        table.recent th { border-bottom: 1px solid #ccc; }
+        table.recent td.num { text-align: right; }
+    </style>
+</head>
+<body>
+<p><a th:href="@{/}">← Tüm çalışanlar</a></p>
+
+<div class="card">
+    <img th:src="@{/images/{f}(f=${emp.img})}" th:alt="${emp.ename}" alt="fotoğraf">
+    <div>
+        <h1 th:text="${emp.ename}">SCOTT</h1>
+        <table>
+            <tr><th>Görev</th><td th:text="${emp.job}">ANALYST</td></tr>
+            <tr><th>Yönetici</th><td th:text="${emp.managerName}">JONES</td></tr>
+            <tr><th>Maaş</th><td th:text="${#numbers.formatDecimal(emp.sal, 1, 'COMMA', 2, 'POINT')}">3,000.00</td></tr>
+            <tr><th>Komisyon</th>
+                <td th:text="${emp.comm != null} ? ${#numbers.formatDecimal(emp.comm, 1, 'COMMA', 2, 'POINT')} : '–'">–</td></tr>
+            <tr><th>Departman</th><td th:text="${emp.dname}">RESEARCH</td></tr>
+            <tr><th>Toplam harcama</th>
+                <td class="total" th:text="${#numbers.formatDecimal(emp.totalExpense, 1, 'COMMA', 2, 'POINT')}">0.00</td></tr>
+        </table>
+    </div>
+</div>
+
+<h2>Son harcamalar</h2>
+<p th:if="${#lists.isEmpty(emp.recent)}">Henüz harcama yok.</p>
+<table class="recent" th:unless="${#lists.isEmpty(emp.recent)}">
+    <tr><th>Tarih</th><th>Açıklama</th><th>Tür</th><th>Adet</th><th>Tutar</th></tr>
+    <tr th:each="r : ${emp.recent}">
+        <td th:text="${#temporals.format(r.dateTime, 'dd.MM.yyyy HH:mm:ss')}">25.11.2026 14:00:00</td>
+        <td th:text="${r.description}">Tea</td>
+        <td th:text="${r.type}">Food</td>
+        <td class="num" th:text="${r.count}">2</td>
+        <td class="num" th:text="${#numbers.formatDecimal(r.payment, 1, 'COMMA', 2, 'POINT')}">310.90</td>
+    </tr>
+</table>
+<p><small>Toplam ve son harcamalar Spark ile Cassandra'dan hesaplanır; sayfayı yenileyince güncellenir.</small></p>
+</body>
+</html>
