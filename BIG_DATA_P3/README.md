@@ -17,7 +17,7 @@ Web uygulaması (Spring Boot 4.1) kişi bilgisini **Postgres**'ten, fotoğrafı 
 ## Gösterim sırası
 
 ```bash
-cd /mnt/c/Users/HP/Desktop/swe307_mert/BIG_DATA_P3
+cd BIG_DATA_P3
 bash scripts/start-all-p3.sh                       # HDFS, ZooKeeper, Kafka, Cassandra + durum özeti
 # T1: cd ../POSserver && mvn -q compile exec:java  # POS: saniyede bir kayıt
 # T2: bash scripts/run-stream.sh                   # Spark: Kafka -> Cassandra ("batch N: X rows")
